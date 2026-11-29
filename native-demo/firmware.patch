@@ -1,3 +1,105 @@
+diff --git a/src/main/drivers/accgyro/accgyro_fake.c b/src/main/drivers/accgyro/accgyro_fake.c
+index 3891b366..0f7020e4 100644
+--- a/src/main/drivers/accgyro/accgyro_fake.c
++++ b/src/main/drivers/accgyro/accgyro_fake.c
+@@ -78,7 +78,7 @@ bool fakeGyroDetect(gyroDev_t *gyro)
+     return true;
+ }
+ 
+-static int16_t fakeAccData[XYZ_AXIS_COUNT];
++static int16_t fakeAccData[XYZ_AXIS_COUNT] = {0, 0, 9806};
+ 
+ static void fakeAccInit(accDev_t *acc)
+ {
+diff --git a/src/main/drivers/adc.c b/src/main/drivers/adc.c
+index c4ad8a2d..90d605a9 100644
+--- a/src/main/drivers/adc.c
++++ b/src/main/drivers/adc.c
+@@ -234,6 +234,12 @@ void adcInit(drv_adc_config_t *init)
+ 
+ uint16_t adcGetChannel(uint8_t channel)
+ {
++#ifdef MATEKH743HD_DEMO
++    if (channel == ADC_BATTERY) return 1880;
++    if (channel == ADC_CURRENT) return 300;
++    if (channel == ADC_BATTERY2) return 930; // 15.74 V at the MATEK VB2 scale
++    if (channel == ADC_CURRENT2) return 300;
++#endif
+     UNUSED(channel);
+     return 0;
+ }
+@@ -247,8 +253,12 @@ uint16_t adcGetChannel(uint8_t channel)
+ 
+ bool adcIsFunctionAssigned(uint8_t function)
+ {
++#ifdef MATEKH743HD_DEMO
++    return function == ADC_BATTERY2 || function == ADC_CURRENT2 || function == ADC_BATTERY || function == ADC_CURRENT;
++#else
+     UNUSED(function);
+     return false;
++#endif
+ }
+ 
+ void adcInit(drv_adc_config_t *init)
+@@ -258,6 +268,12 @@ void adcInit(drv_adc_config_t *init)
+ 
+ uint16_t adcGetChannel(uint8_t channel)
+ {
++#ifdef MATEKH743HD_DEMO
++    if (channel == ADC_BATTERY) return 1880;
++    if (channel == ADC_CURRENT) return 300;
++    if (channel == ADC_BATTERY2) return 930; // 15.74 V at the MATEK VB2 scale
++    if (channel == ADC_CURRENT2) return 300;
++#endif
+     UNUSED(channel);
+     return 0;
+ }
+diff --git a/src/main/drivers/barometer/barometer_fake.c b/src/main/drivers/barometer/barometer_fake.c
+index bcab0ce9..a468185d 100644
+--- a/src/main/drivers/barometer/barometer_fake.c
++++ b/src/main/drivers/barometer/barometer_fake.c
+@@ -55,8 +55,8 @@ void fakeBaroSet(int32_t pressure, int32_t temperature)
+ 
+ bool fakeBaroDetect(baroDev_t *baro)
+ {
+-    fakePressure = 0;    // pressure in Pa (0m MSL)
+-    fakeTemperature = 0;   // temperature in 0.01 C = 25 deg
++    fakePressure = 101325;    // pressure in Pa (0m MSL)
++    fakeTemperature = 2500;   // temperature in 0.01 C = 25 deg
+ 
+     // these are dummy as temperature is measured as part of pressure
+     baro->ut_delay = 0;
+diff --git a/src/main/drivers/pwm_mapping.h b/src/main/drivers/pwm_mapping.h
+index 97c91100..c9ee8383 100644
+--- a/src/main/drivers/pwm_mapping.h
++++ b/src/main/drivers/pwm_mapping.h
+@@ -85,7 +85,7 @@ typedef struct {
+     bool isDSHOT;
+ } motorProtocolProperties_t;
+ 
+-#ifndef SITL_BUILD
++#if !defined(SITL_BUILD) || defined(MATEKH743HD_DEMO)
+ typedef struct {
+     int maxTimMotorCount;
+     int maxTimServoCount;
+@@ -102,7 +102,7 @@ bool pwmMotorAndServoInit(void);
+ const motorProtocolProperties_t * getMotorProtocolProperties(motorPwmProtocolTypes_e proto);
+ pwmInitError_e getPwmInitError(void);
+ const char * getPwmInitErrorMessage(void);
+-#ifndef SITL_BUILD
++#if !defined(SITL_BUILD) || defined(MATEKH743HD_DEMO)
+ const timMotorServoHardware_t *pwmGetOutputAssignment(void);
+ void pwmCalculateAssignment(timMotorServoHardware_t *out, const uint8_t *proposedModes);
+ #endif // SITL_BUILD
+@@ -110,7 +110,7 @@ void pwmCalculateAssignment(timMotorServoHardware_t *out, const uint8_t *propose
+ uint16_t pwmTimerMotorProtocolMask(uint8_t timerIndex);
+ bool pwmTimerMotorProtocolsValidate(const uint8_t *protocols);
+ 
+-#if !defined(SITL_BUILD) && !defined(RP2350)
++#if (!defined(SITL_BUILD) && !defined(RP2350)) || defined(MATEKH743HD_DEMO)
+ typedef struct {
+     uint8_t motorsRequired, motorsAvailable, servosRequired, servosAvailable, servoCapacity;
+ } pwmOutputCapacity_t;
 diff --git a/src/main/drivers/serial_tcp.c b/src/main/drivers/serial_tcp.c
 index 7b1c4625..048c62e5 100644
 --- a/src/main/drivers/serial_tcp.c
@@ -11,8 +113,25 @@ index 7b1c4625..048c62e5 100644
              return NULL;
      }
      port->socketFd = socket(((struct sockaddr*)&port->sockAddress)->sa_family, SOCK_STREAM, IPPROTO_TCP);
+diff --git a/src/main/drivers/timer.h b/src/main/drivers/timer.h
+index 05cef1e2..2a32feb2 100644
+--- a/src/main/drivers/timer.h
++++ b/src/main/drivers/timer.h
+@@ -72,7 +72,12 @@ typedef uint32_t timCNT_t;
+ #define HARDWARE_TIMER_DEFINITION_COUNT 15
+ #define TIMER_INDEX(n)                  ((n) < 20 ? (n) - 1 : 14)       // TMR1..TMR14, TMR20
+ #elif defined(SITL_BUILD)
++#if defined(MATEKH743HD_DEMO)
++#define HARDWARE_TIMER_DEFINITION_COUNT 14
++#define TIMER_INDEX(n) ((n) < 9 ? (n) - 1 : (n) - 4)
++#else
+ #define HARDWARE_TIMER_DEFINITION_COUNT 0
++#endif
+ #elif defined(RP2350)
+ #define HARDWARE_TIMER_DEFINITION_COUNT 5
+ #else
 diff --git a/src/main/fc/cli.c b/src/main/fc/cli.c
-index b74fd8cf..48f381ed 100644
+index 08505022..25da555f 100644
 --- a/src/main/fc/cli.c
 +++ b/src/main/fc/cli.c
 @@ -21,6 +21,9 @@
@@ -25,11 +144,419 @@ index b74fd8cf..48f381ed 100644
  #include <math.h>
  #include <ctype.h>
  
+diff --git a/src/main/fc/config.c b/src/main/fc/config.c
+index 708ec551..d321a133 100755
+--- a/src/main/fc/config.c
++++ b/src/main/fc/config.c
+@@ -118,7 +118,7 @@ PG_RESET_TEMPLATE(systemConfig_t, systemConfig,
+ #ifdef USE_DEV_TOOLS
+     .groundTestMode = SETTING_GROUND_TEST_MODE_DEFAULT,     // disables motors, set heading trusted for FW (for dev use)
+ #endif
+-#ifdef USE_I2C
++#if defined(USE_I2C) || defined(MATEKH743HD_DEMO)
+     .i2c_speed = SETTING_I2C_SPEED_DEFAULT,
+ #endif
+     .throttle_tilt_compensation_strength = SETTING_THROTTLE_TILT_COMP_STR_DEFAULT,      // 0-100, 0 - disabled
+diff --git a/src/main/fc/config.h b/src/main/fc/config.h
+index 0560b71b..1cf5479d 100644
+--- a/src/main/fc/config.h
++++ b/src/main/fc/config.h
+@@ -80,7 +80,7 @@ typedef struct systemConfig_s {
+ #ifdef USE_DEV_TOOLS
+     bool groundTestMode;                    // Disables motor ouput, sets heading trusted on FW (for dev use)
+ #endif
+-#ifdef USE_I2C
++#if defined(USE_I2C) || defined(MATEKH743HD_DEMO)
+     uint8_t i2c_speed;
+ #endif
+     uint8_t throttle_tilt_compensation_strength;    // the correction that will be applied at throttle_correction_angle.
+diff --git a/src/main/fc/fc_msp.c b/src/main/fc/fc_msp.c
+index 4ece72f8..e32bfb4d 100644
+--- a/src/main/fc/fc_msp.c
++++ b/src/main/fc/fc_msp.c
+@@ -1876,7 +1876,7 @@ static bool mspFcProcessOutCommand(uint16_t cmdMSP, sbuf_t *dst, mspPostProcessF
+     case MSP2_INAV_OUTPUT_MAPPING_EXT:
+         for (uint8_t i = 0; i < timerHardwareCount; ++i)
+             if (!(timerHardware[i].usageFlags & (TIM_USE_PPM | TIM_USE_PWM))) {
+-                #if defined(SITL_BUILD) || defined(WASM_BUILD)
++                #if (defined(SITL_BUILD) && !defined(MATEKH743HD_DEMO)) || defined(WASM_BUILD)
+                 sbufWriteU8(dst, i);
+                 #else
+                 sbufWriteU8(dst, timer2id(timerHardware[i].tim));
+@@ -1896,14 +1896,14 @@ static bool mspFcProcessOutCommand(uint16_t cmdMSP, sbuf_t *dst, mspPostProcessF
+             for (uint8_t i = 0; i < timerHardwareCount; ++i)
+ 
+                 if (!(timerHardware[i].usageFlags & (TIM_USE_PPM | TIM_USE_PWM))) {
+-                    #if defined(SITL_BUILD) || defined(WASM_BUILD)
++                    #if (defined(SITL_BUILD) && !defined(MATEKH743HD_DEMO)) || defined(WASM_BUILD)
+                     sbufWriteU8(dst, i);
+                     #else
+                     sbufWriteU8(dst, timer2id(timerHardware[i].tim));
+                     #endif
+                     sbufWriteU32(dst, timerHardware[i].usageFlags);
+ 
+-                    #if defined(SITL_BUILD) || defined(WASM_BUILD)
++                    #if (defined(SITL_BUILD) && !defined(MATEKH743HD_DEMO)) || defined(WASM_BUILD)
+                     sbufWriteU8(dst, 0);
+                     #else
+                     {
+@@ -1936,7 +1936,7 @@ static bool mspFcProcessOutCommand(uint16_t cmdMSP, sbuf_t *dst, mspPostProcessF
+         break;
+ 
+ 
+-#ifndef SITL_BUILD
++#if !defined(SITL_BUILD) || defined(MATEKH743HD_DEMO)
+     case MSP2_INAV_OUTPUT_ASSIGNMENT:
+         {
+             const timMotorServoHardware_t *hw = pwmGetOutputAssignment();
+@@ -2272,7 +2272,7 @@ static bool mspSetMotorProtocol(uint8_t proposedProtocol)
+     if (proposedProtocol > PWM_TYPE_SRXL2 || ARMING_FLAG(ARMED)) {
+         return false;
+     }
+-#if !defined(SITL_BUILD) && !defined(RP2350)
++#if (!defined(SITL_BUILD) && !defined(RP2350)) || defined(MATEKH743HD_DEMO)
+     uint8_t overrides[HARDWARE_TIMER_DEFINITION_COUNT];
+     bool hasOverrides = false;
+     for (unsigned i = 0; i < HARDWARE_TIMER_DEFINITION_COUNT; i++) {
+@@ -5143,7 +5143,7 @@ bool mspFCProcessInOutCommand(uint16_t cmdMSP, sbuf_t *dst, sbuf_t *src, mspResu
+         *ret = mspProcessSimulatorCommand(dst, src, dataSize);
+         break;
+ #endif
+-#if !defined(SITL_BUILD) && !defined(RP2350)
++#if (!defined(SITL_BUILD) && !defined(RP2350)) || defined(MATEKH743HD_DEMO)
+     case MSP2_INAV_OUTPUT_CAPACITY:
+         {
+             uint8_t modes[HARDWARE_TIMER_DEFINITION_COUNT];
+@@ -5215,7 +5215,7 @@ bool mspFCProcessInOutCommand(uint16_t cmdMSP, sbuf_t *dst, sbuf_t *src, mspResu
+         }
+         break;
+ #endif
+-#ifndef SITL_BUILD
++#if !defined(SITL_BUILD) || defined(MATEKH743HD_DEMO)
+     case MSP2_INAV_TIMER_OUTPUT_MODE:
+         if (dataSize == 0) {
+             for (int i = 0; i < HARDWARE_TIMER_DEFINITION_COUNT; ++i) {
+diff --git a/src/main/fc/settings.yaml b/src/main/fc/settings.yaml
+index 86e353b1..c40d0cc6 100644
+--- a/src/main/fc/settings.yaml
++++ b/src/main/fc/settings.yaml
+@@ -4463,7 +4463,7 @@ groups:
+       - name: i2c_speed
+         description: "This setting controls the clock speed of I2C bus. 400KHZ is the default that most setups are able to use. Some noise-free setups may be overclocked to 800KHZ. Some sensor chips or setups with long wires may work unreliably at 400KHZ - user can try lowering the clock speed to 200KHZ or even 100KHZ. User need to bear in mind that lower clock speeds might require higher looptimes (lower looptime rate)"
+         default_value: "400KHZ"
+-        condition: USE_I2C
++        condition: USE_I2C || MATEKH743HD_DEMO
+         table: i2c_speed
+       - name: debug_mode
+         description: "Defines debug values exposed in debug variables (developer / debugging setting)"
+diff --git a/src/main/flight/mixer.c b/src/main/flight/mixer.c
+index 45bc6550..c617a9b3 100644
+--- a/src/main/flight/mixer.c
++++ b/src/main/flight/mixer.c
+@@ -125,7 +125,7 @@ void pgResetFn_timerMotorProtocols(timerMotorProtocolConfig_t *instance)
+ 
+ bool timerMotorProtocolOverrideValid(uint8_t protocol)
+ {
+-#if defined(SITL_BUILD) || defined(RP2350)
++#if (defined(SITL_BUILD) && !defined(MATEKH743HD_DEMO)) || defined(RP2350)
+     return protocol == TIMER_MOTOR_PROTOCOL_DEFAULT;
+ #else
+     return protocol == TIMER_MOTOR_PROTOCOL_DEFAULT || protocol == PWM_TYPE_STANDARD
+diff --git a/src/main/sensors/barometer.c b/src/main/sensors/barometer.c
+index daace1be..764b6068 100644
+--- a/src/main/sensors/barometer.c
++++ b/src/main/sensors/barometer.c
+@@ -288,7 +288,11 @@ uint8_t baroGetSensorHardware(unsigned slot)
+     if (slot >= MULTI_BARO_COUNT || !multiSensorBaroEnabled() || !multiBarometer[slot].detected) {
+         return BARO_NONE;
+     }
++    #ifdef MATEKH743HD_DEMO
++    return BARO_FAKE;
++#else
+     return slot == 0 ? BARO_MS5611 : BARO_SPL06;
++#endif
+ }
+ 
+ int32_t baroGetSensorTemperature(unsigned slot)
+@@ -315,11 +319,20 @@ static bool multiBaroInit(void)
+     multiBaroAlignmentReady = false;
+     multiBaroDifference = 0;
+     // These are different chips with independent driver state, on distinct addresses.
++#ifdef MATEKH743HD_DEMO
++    multiBarometer[0].detected = fakeBaroDetect(&multiBarometer[0].dev);
++    multiBarometer[1].detected = fakeBaroDetect(&multiBarometer[1].dev);
++#else
+     multiBarometer[0].detected = ms5611Detect(&multiBarometer[0].dev);
+     multiBarometer[1].detected = spl06Detect(&multiBarometer[1].dev);
++#endif
+     const bool present = multiBarometer[0].detected || multiBarometer[1].detected;
+     if (present) {
++#ifdef MATEKH743HD_DEMO
++        detectedSensors[SENSOR_INDEX_BARO] = BARO_FAKE;
++#else
+         detectedSensors[SENSOR_INDEX_BARO] = multiBarometer[0].detected ? BARO_MS5611 : BARO_SPL06;
++#endif
+         sensorsSet(SENSOR_BARO);
+     } else {
+         detectedSensors[SENSOR_INDEX_BARO] = BARO_NONE;
+diff --git a/src/main/sensors/multi_acc.c b/src/main/sensors/multi_acc.c
+index 5f152963..4765ae7f 100644
+--- a/src/main/sensors/multi_acc.c
++++ b/src/main/sensors/multi_acc.c
+@@ -7,6 +7,7 @@
+ #include "common/utils.h"
+ #include "drivers/accgyro/accgyro.h"
+ #include "drivers/accgyro/accgyro_mpu6500.h"
++#include "drivers/accgyro/accgyro_fake.h"
+ #include "drivers/accgyro/accgyro_icm42605.h"
+ #include "drivers/time.h"
+ #include "fc/config.h"
+@@ -51,6 +52,10 @@ bool multiAccInit(void)
+         }
+         devices[i].imuSensorToUse = tag;
+         // Open the already detected gyro's bus context. Do not probe/reset its chip.
++#ifdef MATEKH743HD_DEMO
++        detected[i] = fakeAccDetect(&devices[i]);
++        hardware[i] = detected[i] ? ACC_FAKE : ACC_NONE;
++#else
+         detected[i] = icm42605AccDetect(&devices[i]);
+         hardware[i] = detected[i] ? ACC_ICM42605 : ACC_NONE;
+         if (!detected[i]) {
+@@ -58,6 +63,7 @@ bool multiAccInit(void)
+             hardware[i] = detected[i] ? ACC_MPU6500 : ACC_NONE;
+             gyroCached[i] = detected[i];
+         }
++#endif
+         if (detected[i]) {
+             devices[i].initFn(&devices[i]);
+             activeTags |= 1u << tag;
+diff --git a/src/main/sensors/multi_mag.c b/src/main/sensors/multi_mag.c
+index 487c8391..18322101 100644
+--- a/src/main/sensors/multi_mag.c
++++ b/src/main/sensors/multi_mag.c
+@@ -107,6 +107,7 @@ static void refreshAlignment(unsigned slot)
+     fp_angles_t angles={.angles.roll=DECIDEGREES_TO_RADIANS(c->angles[0]),.angles.pitch=DECIDEGREES_TO_RADIANS(c->angles[1]),.angles.yaw=DECIDEGREES_TO_RADIANS(c->angles[2])};
+     rotationMatrixFromAngles(&devices[slot].alignment,&angles);
+ }
++#ifndef MATEKH743HD_DEMO
+ static uint8_t typeForHardware(devHardwareType_e hw)
+ {
+     switch(hw) {
+@@ -209,6 +210,16 @@ static bool probeEndpoint(unsigned slot, I2CDevice bus, uint8_t address)
+     return false;
+ }
+ 
++#endif // hardware bus probes
++#ifdef MATEKH743HD_DEMO
++static bool demoMagInit(magDev_t *dev) { UNUSED(dev); return true; }
++static bool demoMagRead(magDev_t *dev)
++{
++    dev->magADCRaw[0]=320; dev->magADCRaw[1]=0; dev->magADCRaw[2]=410;
++    dev->readStatus=MAG_READ_READY;
++    return true;
++}
++#endif
+ bool multiMagEnabled(void) { return enabled; }
+ bool multiMagInit(void)
+ {
+@@ -217,6 +228,19 @@ bool multiMagInit(void)
+     if (!enabled) return false;
+     fp_angles_t tail={.angles.pitch=DECIDEGREES_TO_RADIANS(-900)};
+     rotationMatrixFromAngles(&inverseTail,&tail);
++#ifdef MATEKH743HD_DEMO
++    inventoryGeneration=1;
++    // Two explicitly simulated external compasses; not built-in board hardware.
++    for (unsigned i=0;i<2;i++) {
++        multiMagDevice_t *s=&devices[i];
++        s->detected=s->initialized=true; s->hardware=MAG_FAKE;
++        s->id=0x10000u|((0x1eu+i)<<8)|MAG_FAKE; s->dev.init=demoMagInit; s->dev.read=demoMagRead;
++        s->calibrationStatus=calibrationValid(i)?MAG_CAL_OK:MAG_CAL_NEEDED;
++        refreshAlignment(i);
++    }
++    detectedSensors[SENSOR_INDEX_MAG]=MAG_FAKE; sensorsSet(SENSOR_MAG);
++    return true;
++#else
+     unsigned buses=0;
+     for (int bus=0;bus<I2CDEV_COUNT;bus++) if (i2cIsInitialized(bus)) buses++;
+     if (buses>2) { sensorsClear(SENSOR_MAG); return false; }
+@@ -236,6 +260,7 @@ bool multiMagInit(void)
+         detectedSensors[SENSOR_INDEX_MAG]=devices[i].hardware; sensorsSet(SENSOR_MAG); return true;
+     }
+     detectedSensors[SENSOR_INDEX_MAG]=MAG_NONE; sensorsClear(SENSOR_MAG); return false;
++#endif
+ }
+ 
+ static void startCalibration(uint32_t nowUs)
+@@ -364,7 +389,11 @@ bool multiMagCaptureSource(unsigned slot,uint32_t nowUs,multiMagSourceState_t *s
+     if(!state||!multiMagDetected(slot))return false;
+     const multiMagDevice_t *s=&devices[slot];const magFusionMember_t *m=&fusion.member[slot];const multiMagCalibration_t *c=&multiMagConfig()->calibration[slot];
+     memset(state,0,sizeof(*state));state->id=s->id;state->slot=slot;state->hardware=s->hardware;
++#ifdef MATEKH743HD_DEMO
++    state->bus=1;state->address=0x1eu + slot;
++#else
+     state->bus=s->descriptor.busdev.i2c.i2cBus+1;state->address=s->descriptor.busdev.i2c.address;
++#endif
+     state->ageUs=s->readValid?(uint32_t)(nowUs-s->sampleAtUs):UINT32_MAX;
+     state->flags=MULTI_MAG_DETECTED|(s->readValid?MULTI_MAG_READABLE:0)|(s->readError?MULTI_MAG_READ_ERROR:0);
+     if(s->readValid&&state->ageUs<=(uint32_t)multiMagConfig()->maxAgeMs*1000)state->flags|=MULTI_MAG_FRESH;
+diff --git a/src/main/target/SITL/config.c b/src/main/target/SITL/config.c
+index e97f7893..525d7cf9 100644
+--- a/src/main/target/SITL/config.c
++++ b/src/main/target/SITL/config.c
+@@ -21,8 +21,10 @@
+ #include "config/config_master.h"
+ #include "io/serial.h"
+ 
++extern void matekDemoDefaults(void);
+ void targetConfiguration(void)
+ {  
++    matekDemoDefaults();
+     serialConfigMutable()->portConfigs[1].functionMask = FUNCTION_MSP;
+     serialConfigMutable()->portConfigs[1].msp_baudrateIndex = BAUD_57600;
+ }
+diff --git a/src/main/target/SITL/matek_demo.c b/src/main/target/SITL/matek_demo.c
+new file mode 100644
+index 00000000..8380d787
+--- /dev/null
++++ b/src/main/target/SITL/matek_demo.c
+@@ -0,0 +1,121 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++// Software-only MATEKH743HD pad/timer model. No STM32 registers are accessed.
++#include "platform.h"
++#ifdef MATEKH743HD_DEMO
++#include <string.h>
++#include "common/utils.h"
++#include "drivers/timer.h"
++#include "drivers/pwm_mapping.h"
++#include "flight/mixer.h"
++#include "flight/mixer_profile.h"
++#include "flight/servos.h"
++#include "fc/config.h"
++#include "config/config_master.h"
++#include "config/general_settings.h"
++#include "sensors/multi_sensor.h"
++#include "sensors/multi_mag.h"
++#include "sensors/battery.h"
++#include "io/serial.h"
++
++static TIM_TypeDef modelTimers[HARDWARE_TIMER_DEFINITION_COUNT];
++#define PAD(timer, flags) { .tim=&modelTimers[TIMER_INDEX(timer)], .usageFlags=(flags) }
++timerHardware_t timerHardware[] = {
++    PAD(3,TIM_USE_OUTPUT_AUTO),PAD(3,TIM_USE_OUTPUT_AUTO),
++    PAD(5,TIM_USE_OUTPUT_AUTO),PAD(5,TIM_USE_OUTPUT_AUTO),PAD(5,TIM_USE_OUTPUT_AUTO),PAD(5,TIM_USE_OUTPUT_AUTO),
++    PAD(4,TIM_USE_OUTPUT_AUTO),PAD(4,TIM_USE_OUTPUT_AUTO),PAD(4,TIM_USE_OUTPUT_AUTO),PAD(4,TIM_USE_OUTPUT_AUTO),
++    PAD(15,TIM_USE_OUTPUT_AUTO),PAD(15,TIM_USE_OUTPUT_AUTO),
++    PAD(1,TIM_USE_LED),PAD(2,TIM_USE_BEEPER),PAD(8,TIM_USE_ANY)
++};
++const int timerHardwareCount=ARRAYLEN(timerHardware);
++uint8_t timer2id(const HAL_Timer_t *timer) { return timer-modelTimers; }
++
++uint16_t pwmTimerMotorProtocolMask(uint8_t timer)
++{
++    // Conservative board capability: TIM4/S10 and TIM15/S12 have no DMA.
++    if(timer==TIMER_INDEX(3)||timer==TIMER_INDEX(5))return 0x71; // STANDARD + DShot150/300/600
++    if(timer==TIMER_INDEX(4)||timer==TIMER_INDEX(15))return 1;
++    return 0;
++}
++static void required(uint8_t *motors,uint8_t *servos)
++{
++    *motors=*servos=0;
++    for(unsigned profile=0;profile<MAX_MIXER_PROFILE_COUNT;profile++){
++        unsigned motorCount=0,servoCount=0;
++        const mixerProfile_t *p=mixerProfiles(profile);
++        for(unsigned i=0;i<MAX_SUPPORTED_MOTORS;i++)if(p->MotorMixers[i].throttle!=0)motorCount++;
++        for(unsigned i=0;i<MAX_SERVO_RULES;i++)if(p->ServoMixers[i].rate!=0)servoCount=MAX(servoCount,p->ServoMixers[i].targetChannel+1);
++        *motors=MAX(*motors,motorCount);*servos=MAX(*servos,servoCount);
++    }
++}
++void pwmCalculateAssignment(timMotorServoHardware_t *out,const uint8_t *modes)
++{
++    memset(out,0,sizeof(*out));
++    uint8_t motors,servos;required(&motors,&servos);UNUSED(servos);
++    // Reserve complete timer groups. AUTO uses the remaining motor demand.
++    for(unsigned first=0;first<12;){
++        const uint8_t timer=timer2id(timerHardware[first].tim);unsigned end=first+1;
++        while(end<12&&timerHardware[end].tim==timerHardware[first].tim)end++;
++        uint8_t mode=modes?modes[timer]:timerOverrides(timer)->outputMode;
++        if(mode==OUTPUT_MODE_AUTO)mode=out->maxTimMotorCount<motors?OUTPUT_MODE_MOTORS:OUTPUT_MODE_SERVOS;
++        for(unsigned i=first;i<end;i++){
++            if(mode==OUTPUT_MODE_MOTORS)out->timMotors[out->maxTimMotorCount++]=&timerHardware[i];
++            else if(mode==OUTPUT_MODE_SERVOS)out->timServos[out->maxTimServoCount++]=&timerHardware[i];
++        }
++        first=end;
++    }
++}
++const timMotorServoHardware_t *pwmGetOutputAssignment(void)
++{
++    static timMotorServoHardware_t out;pwmCalculateAssignment(&out,NULL);return &out;
++}
++void pwmGetOutputCapacity(pwmOutputCapacity_t *capacity,const uint8_t *modes)
++{
++    timMotorServoHardware_t out;pwmCalculateAssignment(&out,modes);
++    required(&capacity->motorsRequired,&capacity->servosRequired);
++    capacity->motorsAvailable=out.maxTimMotorCount;capacity->servosAvailable=out.maxTimServoCount;capacity->servoCapacity=out.maxTimServoCount;
++}
++bool pwmTimerMotorProtocolsValidate(const uint8_t *protocols)
++{
++    if(!protocols)return false;
++    for(unsigned i=0;i<HARDWARE_TIMER_DEFINITION_COUNT;i++){
++        const unsigned protocol=protocols[i];
++        if(protocol!=TIMER_MOTOR_PROTOCOL_DEFAULT&&(protocol>=16||!(pwmTimerMotorProtocolMask(i)&(1u<<protocol))))return false;
++    }
++    const timMotorServoHardware_t *out=pwmGetOutputAssignment();uint8_t motors,servos;required(&motors,&servos);
++    if(motors>out->maxTimMotorCount||servos>out->maxTimServoCount)return false;
++    int dshot=-1;
++    for(unsigned i=0;i<motors;i++){
++        const uint8_t timer=timer2id(out->timMotors[i]->tim);
++        const unsigned p=protocols[timer]==255?motorConfig()->motorPwmProtocol:protocols[timer];
++        if(p!=PWM_TYPE_STANDARD&&(p<PWM_TYPE_DSHOT150||p>PWM_TYPE_DSHOT600))return false;
++        if(p!=PWM_TYPE_STANDARD){if(!(pwmTimerMotorProtocolMask(timer)&(1u<<p))||(dshot>=0&&dshot!=(int)p))return false;dshot=p;}
++    }
++    return true;
++}
++void matekDemoDefaults(void)
++{
++    generalSettingsMutable()->appliedDefaults=APPLIED_DEFAULTS_CUSTOM;
++    strcpy(systemConfigMutable()->craftName,"MATEKH743HD DEMO");
++    multiSensorConfigMutable()->imuEnabled=1;multiSensorConfigMutable()->baroEnabled=1;
++    multiMagConfigMutable()->enabled=1;
++    timerOverridesMutable(TIMER_INDEX(3))->outputMode=OUTPUT_MODE_SERVOS;
++    timerOverridesMutable(TIMER_INDEX(5))->outputMode=OUTPUT_MODE_MOTORS;
++    batteryMetersConfigMutable()->voltage.type=VOLTAGE_SENSOR_ADC;
++    batteryMetersConfigMutable()->current.type=CURRENT_SENSOR_ADC;
++    battery2ConfigMutable()->voltageSensor=BATTERY2_SENSOR_ADC;battery2ConfigMutable()->currentSensor=BATTERY2_SENSOR_ADC;
++    battery2ConfigMutable()->voltageEnabled=1;battery2ConfigMutable()->currentEnabled=1;
++    battery2ConfigMutable()->voltageScale=2100;
++    battery2ConfigMutable()->currentScale=400;
++    battery2ConfigMutable()->cells=4;
++    static const motorMixer_t quad[]={ {1,-1,1,-1},{1,-1,-1,1},{1,1,1,1},{1,1,-1,-1} };
++    for(unsigned p=0;p<MAX_MIXER_PROFILE_COUNT;p++){
++        mixerProfile_t *profile=mixerProfilesMutable(p);
++        profile->mixer_config.appliedMixerPreset=3;
++        memcpy(profile->MotorMixers,quad,sizeof(quad));
++        profile->ServoMixers[0]=(servoMixer_t){.targetChannel=0,.inputSource=INPUT_GIMBAL_PITCH,.rate=100,.conditionId=-1};
++        profile->ServoMixers[1]=(servoMixer_t){.targetChannel=1,.inputSource=INPUT_GIMBAL_ROLL,.rate=100,.conditionId=-1};
++    }
++    serialConfigMutable()->portConfigs[1].functionMask=FUNCTION_MSP;
++    serialConfigMutable()->portConfigs[1].msp_baudrateIndex=BAUD_57600;
++}
++#endif
 diff --git a/src/main/target/SITL/target.c b/src/main/target/SITL/target.c
-index 6cf758db..3a0af58a 100644
+index 6cf758db..bdc8dcba 100644
 --- a/src/main/target/SITL/target.c
 +++ b/src/main/target/SITL/target.c
-@@ -113,7 +113,12 @@ void systemInit(void) {
+@@ -62,8 +62,10 @@
+ #include "target/SITL/serial_proxy.h"
+ 
+ // More dummys
++#ifndef MATEKH743HD_DEMO
+ const int timerHardwareCount = 0;
+ timerHardware_t timerHardware[1];
++#endif
+ uint32_t SystemCoreClock = 500 * 1e6; // fake 500 MHz;
+ char _estack = 0 ;
+ char _Min_Stack_Size = 0;
+@@ -113,7 +115,12 @@ void systemInit(void) {
  
      pthread_attr_init(&thAttr);
      pthread_attr_getschedpolicy(&thAttr, &policy);
@@ -42,7 +569,7 @@ index 6cf758db..3a0af58a 100644
      pthread_attr_destroy(&thAttr);
  #endif
  
-@@ -483,7 +488,17 @@ bool isMPUSoftReset(void)
+@@ -483,7 +490,17 @@ bool isMPUSoftReset(void)
  int lookupAddress (char *name, int port, int type, struct sockaddr *addr, socklen_t* len )
  {
      struct addrinfo *servinfo, *p;
@@ -60,8 +587,33 @@ index 6cf758db..3a0af58a 100644
      if (name == NULL) {
  	hints.ai_flags |= AI_PASSIVE;
      }
+diff --git a/src/main/target/SITL/target.h b/src/main/target/SITL/target.h
+index 743c08bf..dacb62de 100644
+--- a/src/main/target/SITL/target.h
++++ b/src/main/target/SITL/target.h
+@@ -31,8 +31,18 @@
+ 
+ #include <platform.h>
+ 
+-#define TARGET_BOARD_IDENTIFIER "SITL"
+-#define USBD_PRODUCT_STRING  "SITL"
++#define TARGET_BOARD_IDENTIFIER "DEMO"
++#define MATEKH743HD_DEMO
++#define MAX_PWM_OUTPUT_PORTS 15
++#define USE_MULTI_SENSOR
++#define USE_MULTI_MAG
++#define USE_DUAL_GYRO
++#define USE_BATTERY2_ADC
++#define BATTERY2_VOLTAGE_ADC_CHANNEL ADC_CHN_5
++#define BATTERY2_CURRENT_ADC_CHANNEL ADC_CHN_6
++#define BATTERY2_VOLTAGE_ADC_SCALE 2100
++#define USE_MAG_CALIBRATION_ORIENTATION
++#define USBD_PRODUCT_STRING  "MATEKH743HD DEMO"
+ 
+ #define REQUIRE_PRINTF_LONG_SUPPORT
+ 
 diff --git a/src/main/target/link/sitl.ld b/src/main/target/link/sitl.ld
-index 4053d053..15c95861 100644
+index 4053d053..7647b317 100644
 --- a/src/main/target/link/sitl.ld
 +++ b/src/main/target/link/sitl.ld
 @@ -2,7 +2,7 @@ SECTIONS {
@@ -73,8 +625,3 @@ index 4053d053..15c95861 100644
    {
      PROVIDE_HIDDEN (__pg_registry_start = . );
      PROVIDE_HIDDEN (___pg_registry_start = . );
-@@ -19,3 +19,4 @@ SECTIONS {
-   }
- }
- INSERT AFTER .text;
-+

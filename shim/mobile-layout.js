@@ -11,6 +11,19 @@ function installNavigation() {
   const header = document.querySelector('.headerbar');
   if (!navigation || !header) return;
   const russian = navigator.language.toLowerCase().startsWith('ru');
+  const port = document.querySelector('#port');
+  const nameDemo = () => {
+    const option = port?.querySelector('option[value="sitl-demo"]');
+    const label = russian ? 'Демо · MATEK H743 HD' : 'Demo · MATEK H743 HD';
+    if (option && option.textContent !== label) {
+      option.textContent = label;
+      option.title = russian ? 'Симуляция платы и датчиков; физический контроллер не используется.'
+        : 'Simulated board and sensors; no physical flight controller is used.';
+    }
+  };
+  if (port) new MutationObserver(nameDemo).observe(port, { childList: true, subtree: true });
+  nameDemo();
+
   const labels = russian
     ? { menu: 'Меню', close: 'Закрыть меню', navigation: 'Вкладки конфигуратора' }
     : { menu: 'Menu', close: 'Close menu', navigation: 'Configurator tabs' };

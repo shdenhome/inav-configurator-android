@@ -13,7 +13,7 @@ import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Runs the same INAV 10 SITL firmware used by the desktop demo, locally. */
+/** Runs the MATEKH743HD demo profile of the INAV 10 fork, locally. */
 @CapacitorPlugin(name = "NativeDemo")
 public class NativeDemoPlugin extends Plugin {
     private final ExecutorService tasks = Executors.newSingleThreadExecutor();
@@ -30,7 +30,7 @@ public class NativeDemoPlugin extends Plugin {
                 stopInternal();
                 File executable = new File(getContext().getApplicationInfo().nativeLibraryDir, "libinav_demo.so");
                 if (!executable.canExecute()) throw new IllegalStateException("Demo executable is unavailable for this CPU");
-                File eeprom = new File(getContext().getFilesDir(), "inav-demo-10.bin");
+                File eeprom = new File(getContext().getFilesDir(), "inav-demo-matekh743hd-v1.bin");
                 Process child = new ProcessBuilder(executable.getAbsolutePath(), "--path=" + eeprom.getAbsolutePath())
                     .directory(getContext().getFilesDir()).redirectErrorStream(true).start();
                 process = child;

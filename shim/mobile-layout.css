@@ -254,3 +254,10 @@ html.android-mobile #servo-config-table .android-servo-steps button {
     border: 1px solid #37a8db; border-radius: .2em; background: white; color: #28637c;
 }
 html.android-mobile #servo-config-table .android-servo-steps button:disabled { opacity: .4; }
+
+/* New per-sensor cards must contain their floated plot box so fitting and
+   scrolling can measure each card's actual height. Checkbox hiding still wins. */
+html.android-mobile .tab-sensors .multi-sensor-card { clear: both; }
+html.android-mobile .tab-sensors .multi-sensor-card > .gui_box {
+    float: none; display: flow-root;
+}

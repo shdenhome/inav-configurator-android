@@ -487,7 +487,7 @@ window.electronAPI = {
     if (!args.some(arg => String(arg).endsWith('/demo.bin'))) {
       return Promise.resolve(notSupported('startChildProcess', undefined));
     }
-    appLog('DEMO', 'Starting Android INAV simulator');
+    appLog('DEMO', 'Starting Android INAV simulator: MATEKH743HD DEMO (virtual sensors)');
     demoReady = NativeDemo.start();
     demoReady.catch(error => console.error('[Android demo]', error));
     return demoReady;
