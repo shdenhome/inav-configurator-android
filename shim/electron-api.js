@@ -423,7 +423,19 @@ window.electronAPI = {
       return { error: String(e?.message || e), data: null };
     }
   },
-  appendFile: async (f) => { notSupported('appendFile'); throw new Error('appendFile not available on Android: ' + f); },
+  // Logging relies on rejection on failure and ordered, non-truncating appends.
+  appendFile: async (filename, data) => {
+    if (typeof data !== 'string') throw new TypeError('appendFile expects UTF-8 text');
+    if (!data.length) return;
+    if (isAppData(filename)) {
+      await Filesystem.appendFile({ path: appDataPath(filename), directory: Directory.Data,
+        data, encoding: 'utf8' });
+      return;
+    }
+    const tree = splitTree(filename);
+    const uri = tree ? (await FileDialog.treeResolve(tree)).uri : filename;
+    await FileDialog.appendFile({ uri, data });
+  },
   rm: async (path) => {
     const t = splitTree(path);
     if (t) { if (t.path) await FileDialog.treeDelete(t).catch(() => {}); return undefined; }

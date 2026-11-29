@@ -37,7 +37,9 @@ document.addEventListener('pointerdown', event => {
   const input = [...document.querySelectorAll('.tab-osd input.position')]
     .find(element => element.classList.contains(String(item.id)));
   // Preserve the grabbed character's offset from the element's anchor.
-  const anchor = input ? Number(input.value) : cells.findIndex(cell => $(cell).data('item')?.id === item.id);
+  const position = $(source).data('anchor-position');
+  const anchor = Number.isFinite(position) ? position : input ? Number(input.value)
+    : cells.findIndex(cell => $(cell).data('item')?.id === item.id);
   drag = { id: event.pointerId, grid, source, cells, offset: cells.indexOf(source) - anchor,
     x: event.clientX, y: event.clientY, moved: false };
   grid.setPointerCapture(event.pointerId);
@@ -81,7 +83,7 @@ document.addEventListener('lostpointercapture', event => {
 window.addEventListener('blur', () => { pointers.clear(); clearDrag(); });
 
 function installHint() {
-  const title = document.querySelector('.tab-osd .gui_box.preview > .gui_box_titlebar');
+  const title = document.querySelector('.tab-osd .osd-preview-box > .gui_box_titlebar, .tab-osd .gui_box.preview > .gui_box_titlebar');
   if (!title || title.querySelector('.android-osd-touch-hint')) return;
   const hint = document.createElement('span'); hint.className = 'android-osd-touch-hint';
   hint.textContent = navigator.language.startsWith('ru')

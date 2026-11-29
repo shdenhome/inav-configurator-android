@@ -1,3 +1,4 @@
 [submodule "inav-configurator"]
 	path = inav-configurator
-	url = https://github.com/iNavFlight/inav-configurator.git
+	url = https://github.com/shdenhome/inav-configurator.git
+	branch = codex/release-10.0.0

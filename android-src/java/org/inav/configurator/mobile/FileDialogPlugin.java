@@ -133,6 +133,28 @@ public class FileDialogPlugin extends Plugin {
         }
     }
 
+    /** Append CSV batches without reading or truncating the existing document. */
+    @PluginMethod
+    public void appendFile(PluginCall call) {
+        String uriStr = call.getString("uri");
+        String content = call.getString("data");
+        if (uriStr == null || content == null) {
+            call.reject("Missing uri or data");
+            return;
+        }
+        synchronized (this) {
+            try (OutputStream os = getContext().getContentResolver()
+                    .openOutputStream(Uri.parse(uriStr), "wa")) {
+                if (os == null) throw new Exception("Could not open append stream");
+                os.write(content.getBytes(StandardCharsets.UTF_8));
+                os.flush();
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("Append failed: " + e.getMessage());
+            }
+        }
+    }
+
     @PluginMethod
     public void readFile(PluginCall call) {
         String uriStr = call.getString("uri");

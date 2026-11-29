@@ -52,6 +52,13 @@ export default defineConfig({
         const file = id.replace(/\\/g, '/');
         const patches = [
           {
+            // The new OSD layout has no numeric position inputs. Preserve its
+            // real anchor so touch drags also work when the first glyph overlaps.
+            file: '/tabs/osd.js',
+            find: ".data('position', i);",
+            replaceWith: ".data('position', i).data('anchor-position', item ? OSD.data.items[item.id]?.position : undefined);",
+          },
+          {
             // Map Generator, Terrain-ZIP: Upstream packt ohne Kompression (STORE).
             // .TER-Blöcke nutzen nur 1151 von 2048 Byte, der Rest ist Null →
             // DEFLATE schrumpft sie auf ca. 15 % (Flachland) bis 40 % (Gebirge).

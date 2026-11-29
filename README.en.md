@@ -8,7 +8,9 @@ submodule**. Connects to the flight controller via **USB OTG** (MSP over VCP/CP2
 
 ## APK downloads for INAV 10.x
 
-[Builds and APK download links](docs/builds.md) — latest: **Beta 1** (`10.0.0-rc1-mobile.9-beta.1`).
+[Builds and APK download links](docs/builds.md) — latest: **Beta 2** (`10.0.0-mobile.10-beta.2`).
+
+[Beta 2: complete fork integration analysis (Russian)](docs/fork-port-analysis.md).
 [All ZIP builds in one folder](https://drive.google.com/drive/folders/1brzl3lQoBVg83_piuLD596J3OWb0THJ-).
 
 For flight controllers running **INAV 10.x**, not INAV 9.x.

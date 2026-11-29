@@ -242,4 +242,15 @@ html.android-mobile .tab-osd .android-osd-drop-target { outline: 2px solid #37a8
 html.android-mobile .tab-osd .android-osd-touch-hint {
     display: block; clear: both; padding: 4px 6px; font-size: 10px; line-height: 1.4; font-weight: normal;
 }
+html.android-mobile .tab-osd .osd-preview-box > .gui_box_titlebar,
 html.android-mobile .tab-osd .gui_box.preview > .gui_box_titlebar { height: auto; min-height: 24px; }
+
+/* Finger-accessible 1/10 µs steps alongside editable servo pulse values. */
+html.android-mobile #servo-config-table .android-servo-steps {
+    display: flex; gap: .15em; margin-top: .25em; white-space: nowrap;
+}
+html.android-mobile #servo-config-table .android-servo-steps button {
+    flex: 0 0 auto; padding: .25em; min-height: 1.8em; font: inherit;
+    border: 1px solid #37a8db; border-radius: .2em; background: white; color: #28637c;
+}
+html.android-mobile #servo-config-table .android-servo-steps button:disabled { opacity: .4; }
