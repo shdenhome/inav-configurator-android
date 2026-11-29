@@ -9,7 +9,7 @@ Android-версия [INAV Configurator](https://github.com/iNavFlight/inav-conf
 
 ## Скачать APK
 
-**[Страница сборок и ссылки на APK](docs/builds.md)** — последняя сборка: **Beta 2** (`10.0.0-mobile.10-beta.2`).
+**[Страница сборок и ссылки на APK](docs/builds.md)** — последняя сборка: **Beta 3** (`10.0.0-mobile.11-beta.3`).
 [Все ZIP-сборки в одной папке](https://drive.google.com/drive/folders/1brzl3lQoBVg83_piuLD596J3OWb0THJ-).
 
 Приложение предназначено для полётных контроллеров **с INAV 10.x**, не для INAV 9.x.
@@ -28,7 +28,7 @@ Android-версия [INAV Configurator](https://github.com/iNavFlight/inav-conf
 | Генератор карт — Map Generator | ✅ Экспорт тайлов для виджетов ETHOS/EdgeTX и рельефа INAV (`.TER`) в ZIP через системный диалог Android либо синхронизация с выбранной папкой SD-карты |
 | Скачивание Blackbox | ❌ Пока не подключено |
 
-**Текущая версия: Beta 2 (`10.0.0-mobile.10-beta.2`)**, на основе форка [shdenhome/inav-configurator](https://github.com/shdenhome/inav-configurator) версии `10.0.0`.
+**Текущая версия: Beta 3 (`10.0.0-mobile.11-beta.3`)**, на основе форка [shdenhome/inav-configurator](https://github.com/shdenhome/inav-configurator) версии `10.0.0`.
 Начиная с версии 10.0 конфигуратор принимает **только контроллеры с INAV 10.x**:
 диапазон совместимости определяется версией приложения. Для INAV 9.x используйте
 версию приложения 9.1.1.
@@ -44,22 +44,21 @@ TBS_LUCID_H7_WING_MINI на INAV 9.1.0 и MICOAIR743V2 на INAV 9.0.1. Резу
 деморежима на TECNO POVA 7 Ultra 5G. Последний APK не проверялся на подключённом
 к среде разработки телефоне или эмуляторе Android.
 
-[Бета-релиз на GitHub](https://github.com/shdenhome/inav-configurator-android/releases/tag/v10.0.0-mobile.10-beta.2)
-включает все 33 доработки форка: Battery 2, несколько IMU/барометров/компасов,
+[Бета-релиз на GitHub](https://github.com/shdenhome/inav-configurator-android/releases/tag/v10.0.0-mobile.11-beta.3)
+добавляет демо MATEK H743 HD и сохраняет все 33 доработки форка: Battery 2, несколько IMU/барометров/компасов,
 калибровку питания, протоколы ESC по таймерам и настройку сервоприводов.
 [Подробный разбор каждой доработки](docs/fork-port-analysis.md).
 Новые аппаратные функции требуют соответствующей прошивки из `shdenhome/inav`;
 обычные функции работают с INAV 10.x.
 
-## Подготовлено для следующей сборки: демо MATEK H743 HD
+## Демо MATEK H743 HD — Beta 3
 
 В исходники добавлен локальный профиль MATEKH743HD на основе форка прошивки INAV 10:
 три виртуальных IMU, два барометра, два внешних компаса, два аккумулятора и карта
 выходов S1–S12 с таймерами платы. Показания датчиков моделируются; настройки
 сохраняются отдельно от предыдущего демо. [Описание профиля и проверок](native-demo/MATEKH743HD.md).
 
-**В опубликованном APK Beta 2 пока остаётся прежний симулятор.** Новый профиль
-попадёт в APK после отдельной сборки.
+**Beta 3 включает новый профиль демо.** В предыдущей Beta 2 использовался штатный симулятор.
 
 ## Мобильный интерфейс и предпросмотр
 

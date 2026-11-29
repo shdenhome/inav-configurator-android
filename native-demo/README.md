@@ -62,5 +62,4 @@ python3 native-demo/test-profile.py --simulator native-demo/build/host/bin/SITL.
 ```
 
 The test uses a temporary EEPROM file and requires local port 5760 to be free.
-The previous public Beta 2 APK still contains the stock simulator; installing
-this profile requires a new APK build.
+Beta 3 packages this profile. The previous Beta 2 APK contains the stock simulator.

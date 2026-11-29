@@ -1,6 +1,6 @@
 {
   "name": "inav-configurator-android",
-  "version": "10.0.0-mobile.10-beta.2",
+  "version": "10.0.0-mobile.11-beta.3",
   "private": true,
   "description": "Android-Wrapper f\u00fcr den INAV Configurator (Upstream als Submodule, Shim statt Fork)",
   "license": "GPL-3.0",
