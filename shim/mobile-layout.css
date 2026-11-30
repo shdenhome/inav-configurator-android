@@ -261,3 +261,64 @@ html.android-mobile .tab-sensors .multi-sensor-card { clear: both; }
 html.android-mobile .tab-sensors .multi-sensor-card > .gui_box {
     float: none; display: flow-root;
 }
+
+/* CLI keeps its input and actions in normal flow. Desktop's two independent
+   calc() heights cannot account for a translated note or the Android keyboard. */
+html.android-mobile #content .tab-cli {
+    display: flex; flex-direction: column; min-height: 0; overflow: auto;
+}
+html.android-mobile #content .tab-cli > .content_wrapper {
+    display: flex; flex: 1 1 auto; flex-direction: column; gap: .65rem;
+    height: auto; min-height: 10rem; overflow: hidden;
+}
+html.android-mobile .tab-cli .note {
+    flex: 0 0 auto; margin: 0; overflow: auto;
+}
+html.android-mobile .tab-cli .backdrop {
+    flex: 1 1 auto; width: auto; height: auto; min-height: 3rem; margin: 0;
+}
+html.android-mobile .tab-cli .content_wrapper > div:last-child {
+    flex: 0 0 auto; min-width: 0; gap: .5rem;
+}
+html.android-mobile .tab-cli textarea[name="commands"] {
+    flex: 1 1 0; min-width: 0; width: auto; height: 4em; min-height: 4em;
+    margin: 0; padding: .45em .6em; font: 1.05rem/1.35 monospace;
+}
+html.android-mobile .tab-cli .content_wrapper > div:last-child > .helpiconLink {
+    flex: 0 0 auto; margin: 0 !important;
+}
+html.android-mobile .tab-cli > .content_toolbar {
+    position: static; flex: 0 0 auto; width: auto; margin: 0;
+    display: flex; flex-wrap: wrap; gap: .4rem .75rem;
+    padding: .5rem .75rem; justify-content: flex-start;
+}
+html.android-mobile .tab-cli > .content_toolbar > .btn {
+    min-width: 0; gap: .4rem; align-items: stretch;
+}
+html.android-mobile .tab-cli > .content_toolbar > .toolbar-left {
+    flex: 0 1 auto; margin-right: auto;
+}
+html.android-mobile .tab-cli > .content_toolbar > .btn:not(.toolbar-left) {
+    flex: 1 1 32rem;
+}
+html.android-mobile .tab-cli > .content_toolbar .btn a {
+    display: flex; align-items: center; justify-content: center;
+    margin: 0; padding: .35em .5em; min-height: 2.75em;
+    font-size: .95rem; line-height: 1.25; text-align: center; white-space: normal;
+    box-sizing: border-box;
+}
+html.android-mobile .tab-cli > .content_toolbar > .btn:not(.toolbar-left) a {
+    flex: 1 1 0; min-width: 0;
+}
+@media (max-height: 550px) {
+    html.android-mobile .tab-cli .note { max-height: 4.5rem; }
+}
+
+@media (max-width: 759px) {
+    html.android-mobile .tab-cli > .content_toolbar > .btn:not(.toolbar-left) {
+        flex: 0 0 100%;
+    }
+}
+@media (max-height: 350px) {
+    html.android-mobile .tab-cli .note { max-height: 2.5rem; }
+}
